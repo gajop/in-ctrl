@@ -19,7 +19,8 @@ export class RepoMarkdown extends HTMLElement {
       const count = lastEmpty ? lines.length - 1 : lines.length;
       code.innerHTML = lines
         .slice(0, count)
-        .map((lineHtml, i) => `<span class="code-line" data-line="${i + 1}">${lineHtml || " "}</span>\n`)
+        // The newline stays inside the line: between block-level spans it would render as an empty line.
+        .map((lineHtml, i) => `<span class="code-line" data-line="${i + 1}">${lineHtml || " "}\n</span>`)
         .join("");
     }
 
