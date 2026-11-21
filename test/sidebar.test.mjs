@@ -78,3 +78,13 @@ test("newest-first lists numbered pages by number, pinned pages first, the rest 
     ["r", "r/2026-10-04-journal", "r/2026-10-03-first", "r/2026-10-05-a", "r/2026-10-05-b", "r/2026-10-10-unnumbered"],
   );
 });
+
+test("a { label, link } entry is a plain link at its place", () => {
+  const docs = staged(["guide/a.md", "dev/b.md"]);
+  const sidebar = sidebarFor({ sidebar: [{ dir: "guide" }, { label: "Other →", link: "http://x:1/" }] }, docs, ["dev", "guide"]);
+  assert.deepEqual(sidebar, [
+    { label: "Guide", items: [{ autogenerate: { directory: "guide" } }] },
+    { label: "Other →", link: "http://x:1/" },
+    { label: "Dev", items: [{ autogenerate: { directory: "dev" } }] },
+  ]);
+});

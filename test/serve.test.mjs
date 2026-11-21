@@ -221,3 +221,9 @@ test("config: site.redirects become rules", async () => {
   fs.writeFileSync(path.join(root, "in-ctrl.config.yaml"), "title: x\n");
   assert.deepEqual(loadConfig(root).redirects, []);
 });
+
+test("redirect rules can point at another site", () => {
+  const rules = parseRedirects({ "/vfx/*": "http://host:8774/*", "/vfx/old/": "http://host:8774/new/" });
+  assert.equal(redirectFor(rules, "/vfx/guides/a/"), "http://host:8774/guides/a/");
+  assert.equal(redirectFor(rules, "/vfx/old/"), "http://host:8774/new/");
+});

@@ -17,6 +17,8 @@
 // stage.mjs) highest first, then the rest Z to A by file name. A folder's own
 // page (its README) always comes first, then pages marked `pinned: true`.
 // `collapsed: true` starts a group closed.
+//
+// A top-level entry `{ label, link }` is a plain link (to another site, say) at its place in the list.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -49,10 +51,11 @@ function explicit(entry) {
  * given the top-level folders that hold pages (`groups`) and the config.
  */
 export function sidebarFor(config, docsOut, groups) {
-  const entries = config.sidebar.map(entryOf);
-  const listed = entries.map((e) => e.dir).filter((d) => groups.includes(d));
+  const entries = config.sidebar.map((e) => (e && typeof e === "object" && e.link ? e : entryOf(e)));
+  const listed = entries.filter((e) => e.link || groups.includes(e.dir)).map((e) => e.link ? e : e.dir);
   const ordered = [...listed, ...groups.filter((g) => !listed.includes(g))];
   return ordered.map((dir) => {
+    if (typeof dir === "object") return { label: dir.label ?? dir.link, link: dir.link };
     const entry = entries.find((e) => e.dir === dir) ?? { dir };
     if (!explicit(entry)) {
       return withCollapsed({ label: entry.label ?? labelOf(dir), items: [{ autogenerate: { directory: dir } }] }, entry);

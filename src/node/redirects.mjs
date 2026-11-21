@@ -4,6 +4,7 @@
 //     redirects:
 //       /old/page/: /new/page/          # one page
 //       /old/folder/*: /new/folder/*    # a folder: every page under it, same relative path
+//       /moved/*: https://docs.example.com/*   # to another site (served as a 302; a build can't list its pages)
 //
 // Paths are site paths without the base; a trailing slash is optional. The built site gets a
 // small redirect page at each old path (static hosts follow it), and `in-ctrl site serve`
@@ -20,8 +21,13 @@ export function parseRedirects(raw) {
     if (typeof to !== "string") throw new Error(`in-ctrl: site.redirects: ${from} must map to a path`);
     const prefix = from.endsWith("*");
     if (prefix !== to.endsWith("*")) throw new Error(`in-ctrl: site.redirects: ${from} → ${to}: a folder rule ends in * on both sides`);
-    return { from: slashed(prefix ? from.slice(0, -1) : from), to: slashed(prefix ? to.slice(0, -1) : to), prefix };
+    const target = prefix ? to.slice(0, -1) : to;
+    return { from: slashed(prefix ? from.slice(0, -1) : from), to: isUrl(target) ? target : slashed(target), prefix };
   });
+}
+
+function isUrl(p) {
+  return /^https?:\/\//.test(p);
 }
 
 function slashed(p) {
@@ -47,7 +53,7 @@ export function writeRedirectPages(rules, outDir, base = "/") {
   const page = (fromPath, toPath) => {
     const file = path.join(outDir, ...fromPath.split("/").filter(Boolean), "index.html");
     if (fs.existsSync(file)) return;
-    const href = joinBase(base, toPath);
+    const href = isUrl(toPath) ? toPath : joinBase(base, toPath);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, `<!doctype html><meta charset="utf-8"><meta name="generator" content="${REDIRECT_MARK}"><title>Moved</title><meta http-equiv="refresh" content="0; url=${href}"><link rel="canonical" href="${href}"><p>Moved to <a href="${href}">${href}</a>.</p>\n`);
     written.push(fromPath);
@@ -57,6 +63,7 @@ export function writeRedirectPages(rules, outDir, base = "/") {
       page(r.from, r.to);
       continue;
     }
+    if (isUrl(r.to)) continue;
     // A folder rule: one page per page under the new folder, at the same place under the old one.
     const target = path.join(outDir, ...r.to.split("/").filter(Boolean));
     if (!fs.existsSync(target)) continue;
@@ -74,5 +81,6 @@ export function writeRedirectPages(rules, outDir, base = "/") {
 export const REDIRECT_MARK = "in-ctrl redirect";
 
 export function joinBase(base, sitePath) {
+  if (isUrl(sitePath)) return sitePath;
   return (base.replace(/\/+$/, "") + sitePath).replace(/\/{2,}/g, "/");
 }
