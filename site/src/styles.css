@@ -92,6 +92,7 @@ html[data-ic-sidebar="hidden"][data-ic-toc="hidden"] {
 .sl-markdown-content video {
   max-width: 100%;
   height: auto;
+  object-fit: contain;
 }
 
 .sl-markdown-content table {

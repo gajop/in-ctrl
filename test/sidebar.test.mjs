@@ -56,6 +56,31 @@ test("a bad order is an error, and labels read as words", () => {
   assert.equal(labelOf("getting-started"), "Getting started");
 });
 
+test("a README-only folder can occupy one link in the configured order", () => {
+  const docs = staged(["studies/index.md", "studies/one/index.md", "studies/session/index.md", "studies/session/01.md"]);
+  const config = {
+    sidebar: [{ dir: "studies", items: [
+      { dir: "session", collapsed: true },
+      { dir: "one", label: "One study", page: true },
+    ] }],
+  };
+  const [studies] = sidebarFor(config, docs, ["studies"]);
+  assert.deepEqual(studies.items.map((item) => item.label ?? item.slug), ["studies", "Session", "One study"]);
+  assert.deepEqual(studies.items[2], { slug: "studies/one", label: "One study" });
+  config.sidebar[0].items[0].page = true;
+  assert.throws(() => sidebarFor(config, docs, ["studies"]), /must be a folder with only a README/);
+});
+
+test("a folder's pages can share its parent's group without changing their slugs", () => {
+  const docs = staged(["docs/index.md", "docs/deep/01.md", "docs/deep/02.md"]);
+  const [group] = sidebarFor({
+    sidebar: [{ dir: "docs", items: [{ dir: "deep", flatten: true }] }],
+  }, docs, ["docs"]);
+  assert.deepEqual(group.items, [
+    { slug: "docs" }, { slug: "docs/deep/01" }, { slug: "docs/deep/02" },
+  ]);
+});
+
 test("newest-first lists numbered pages by number, pinned pages first, the rest Z to A", () => {
   const page = (front) => `---\ntitle: "x"\n${front}---\n`;
   const docs = staged({

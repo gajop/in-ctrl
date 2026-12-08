@@ -16,7 +16,9 @@
 // `newest-first`, for reports: pages with a `number` (front matter, see
 // stage.mjs) highest first, then the rest Z to A by file name. A folder's own
 // page (its README) always comes first, then pages marked `pinned: true`.
-// `collapsed: true` starts a group closed.
+// `collapsed: true` starts a group closed. `page: true` lists the folder's
+// README as a single link, useful when the folder contains only that page.
+// A nested folder with `flatten: true` lists its entries directly under its parent.
 //
 // A top-level entry `{ label, link }` is a plain link (to another site, say) at its place in the list.
 
@@ -43,7 +45,7 @@ function entryOf(e) {
 
 /** Whether a folder is laid out here rather than by Starlight. */
 function explicit(entry) {
-  return Boolean(entry.items || entry.order);
+  return Boolean(entry.items || entry.order || entry.page);
 }
 
 /**
@@ -77,6 +79,12 @@ function group(folder, slug, entry) {
 
   const items = [];
   if (pages.includes("index")) items.push({ slug });
+  if (entry.page) {
+    if (!pages.includes("index") || pages.length !== 1 || folders.length) {
+      throw new Error(`in-ctrl: sidebar page "${slug}" must be a folder with only a README`);
+    }
+    return { slug, ...(entry.label ? { label: entry.label } : {}) };
+  }
   const meta = new Map(pages.map((p) => [p, pageMeta(path.join(folder, `${p}.md`))]));
   const others = pages.filter((p) => p !== "index").sort();
   const pinned = others.filter((p) => meta.get(p).pinned);
@@ -90,7 +98,9 @@ function group(folder, slug, entry) {
   const named = children.map((c) => c.dir).filter((d) => folders.includes(d));
   for (const dir of [...named, ...folders.filter((f) => !named.includes(f))]) {
     const child = children.find((c) => c.dir === dir) ?? { dir };
-    items.push(group(path.join(folder, dir), `${slug}/${dir}`, child));
+    const nested = group(path.join(folder, dir), `${slug}/${dir}`, child);
+    if (child.flatten && nested.items) items.push(...nested.items);
+    else items.push(nested);
   }
   return withCollapsed({ label: entry.label ?? labelOf(path.basename(slug)), items }, entry);
 }

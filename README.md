@@ -46,7 +46,7 @@ vocabulary:                      # names every diagram draws the same way
 comments: .in-ctrl/comments.json # where the site keeps comments (false to turn off)
 ```
 
-The site takes your Markdown as it is: the first `# Heading` is the page title, `README.md` is a folder's page, links between docs become site links, and links to code go to GitHub.
+The first `# Heading` supplies the page title. Pages without that heading can set `title` in front matter. `README.md` is a folder's page, links between docs become site links, and links to code go to GitHub.
 
 ### Sidebar
 
@@ -66,6 +66,8 @@ site:
 
 `order` is `az` (the default) or `newest-first`, for reports: numbered pages highest number first, then the rest Z to A by file name. A folder's own page always comes first, then pinned pages.
 
+`page: true` lists a folder containing only a README as a single link. A nested folder with `flatten: true` contributes its entries directly to the parent group, while their URLs keep their original folder.
+
 A page can start with front matter for the sidebar; the page keeps its full title:
 
 ```markdown
@@ -73,6 +75,7 @@ A page can start with front matter for the sidebar; the page keeps its full titl
 number: 27                 # "27 · …" in the sidebar; orders a newest-first folder
 sidebar_label: Beta       # short sidebar label (default: the title)
 pinned: true               # first in its folder, after the folder's own page
+edit_url: false            # omit the GitHub edit link for an external or generated source
 ---
 # 2026-10-05 — Beta opens to everyone, and what changed
 ```

@@ -67,6 +67,17 @@ test("a top-level INDEX.md becomes /contents/, and the base path is kept", () =>
   assert.match(read("contents.md"), /\[a\]\(\/proj\/a\/\)/);
 });
 
+test("externally staged pages keep site-root image URLs and can hide the edit link", () => {
+  const { read } = project({
+    "docs/guide/README.md": "---\ntitle: A guide with no heading\nedit_url: false\n---\n![Still](/media/still.png)\n\n![Photo](//example.test/photo.jpg)\n",
+  });
+  const guide = read("guide/index.md");
+  assert.match(guide, /^title: "A guide with no heading"$/m);
+  assert.match(guide, /^editUrl: false$/m);
+  assert.match(guide, /!\[Still\]\(\/media\/still\.png\)/);
+  assert.match(guide, /!\[Photo\]\(\/\/example\.test\/photo\.jpg\)/);
+});
+
 test("asset-only folders do not become empty sidebar groups", () => {
   const { groups } = project({
     "docs/start.md": "# Start here\n",

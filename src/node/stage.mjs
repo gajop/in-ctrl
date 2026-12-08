@@ -1,13 +1,15 @@
 // Turn a project's Markdown into the content the docs site builds from, without
 // asking authors to change anything:
 //
-// - the first `# Heading` becomes the page title (Starlight's frontmatter);
+// - the first `# Heading` becomes the page title, falling back to front matter
+//   `title` for pages without a heading;
 // - a page may start with its own front matter, for the sidebar only:
 //     ---
 //     number: 27                 # its place in a numbered series: "27 · …" in the sidebar,
 //                                #   and the order of an `order: newest-first` folder
 //     sidebar_label: Beta       # a short sidebar label (default: the title)
 //     pinned: true               # listed first in its folder, after the folder's own page
+//     edit_url: false            # hide the edit link for generated or external sources
 //     ---
 //   The page keeps its full title;
 // - README.md in a folder becomes that folder's page; the project README is
@@ -41,10 +43,12 @@ export function splitFrontMatter(text, name = "page") {
   if (meta.number !== undefined && !(Number.isInteger(meta.number) && meta.number >= 0)) {
     throw new Error(`in-ctrl: ${name}: number must be a whole number, not ${JSON.stringify(meta.number)}`);
   }
+  if (meta.title !== undefined && typeof meta.title !== "string") throw new Error(`in-ctrl: ${name}: title must be text`);
   if (meta.sidebar_label !== undefined && typeof meta.sidebar_label !== "string") {
     throw new Error(`in-ctrl: ${name}: sidebar_label must be text`);
   }
   if (meta.pinned !== undefined && typeof meta.pinned !== "boolean") throw new Error(`in-ctrl: ${name}: pinned must be true or false`);
+  if (meta.edit_url !== undefined && meta.edit_url !== false) throw new Error(`in-ctrl: ${name}: edit_url must be false`);
   if (meta.metadata !== undefined && (!meta.metadata || typeof meta.metadata !== "object" || Array.isArray(meta.metadata) || Object.values(meta.metadata).some((v) => typeof v !== "string"))) {
     throw new Error(`in-ctrl: ${name}: metadata must be a map of text labels to text values`);
   }
@@ -151,7 +155,7 @@ export function routeOf(config, slug) {
 function transform(config, source, text, pages) {
   const { meta, body: content } = splitFrontMatter(text, path.relative(config.root, source));
   const lines = content.split("\n");
-  let title = path.basename(source, ".md");
+  let title = meta.title ?? path.basename(source, ".md");
   const h1 = lines.findIndex((l) => /^# /.test(l));
   if (h1 !== -1) {
     title = lines[h1].slice(2).trim();
@@ -173,7 +177,7 @@ function transform(config, source, text, pages) {
   }
   // Images first: a diagram's PNG becomes a live diagram.
   body = body.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (whole, alt, src) => {
-    if (/^[a-z]+:/i.test(src)) return whole;
+    if (/^([a-z]+:|\/)/i.test(src)) return whole;
     const abs = path.resolve(dir, src);
     const yaml = abs.replace(/\.png$/, ".diagram.yaml");
     if (abs.endsWith(".png") && fs.existsSync(yaml)) {
@@ -193,7 +197,7 @@ function transform(config, source, text, pages) {
     return `[${label}](${githubUrl(config, abs, fs.existsSync(abs) && fs.statSync(abs).isDirectory() ? "tree" : "blob")}${anchor})`;
   });
   const front = [`title: ${JSON.stringify(title)}`];
-  front.push(config.repo ? `editUrl: ${JSON.stringify(githubUrl(config, source, "edit"))}` : "editUrl: false");
+  front.push(config.repo && meta.edit_url !== false ? `editUrl: ${JSON.stringify(githubUrl(config, source, "edit"))}` : "editUrl: false");
   if (meta.number !== undefined || meta.sidebar_label !== undefined) front.push("sidebar:", `  label: ${JSON.stringify(sidebarLabel(meta, title))}`);
   // Kept for sidebar.mjs, which orders folders by them; Starlight ignores them.
   for (const key of PAGE_KEYS.filter((k) => k !== "sidebar_label" && meta[k] !== undefined)) front.push(`${key}: ${JSON.stringify(meta[key])}`);
