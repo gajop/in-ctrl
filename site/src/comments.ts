@@ -14,6 +14,8 @@
 // of the block's text. When the page changes, it finds the block by that text,
 // else by position (marked "outdated"), else sits under the section heading.
 
+import { watchEvents } from "../../src/events";
+
 const BASE = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 const API = `${BASE}_in-ctrl/comments`;
 
@@ -60,8 +62,7 @@ async function start() {
   installPage();
   installPanel();
   installRail();
-  const events = new EventSource(`${API}/events`);
-  events.onmessage = () => void refresh();
+  watchEvents(`${API}/events`, refresh);
   window.addEventListener("focus", () => void refresh());
 }
 

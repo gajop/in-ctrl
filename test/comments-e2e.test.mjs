@@ -52,8 +52,9 @@ test("live comments UI allows adding comments, replying via CLI, and resolving i
     browser = await chromium.launch();
     const page = await browser.newPage();
     await page.goto(new URL("architecture/", url).href);
-    // A fresh dev server may reload the page once while it bundles dependencies.
-    await page.waitForLoadState("networkidle");
+    // Wait for the dev bundle to render. Playwright can keep the shared
+    // worker request pending for the lifetime of the page.
+    await page.locator(".react-flow__node").first().waitFor({ timeout: 20000 });
 
     // 3. Verify comments UI initialized
     await page.waitForSelector("body.ic-comments-on", { timeout: 10000 });
@@ -244,11 +245,22 @@ test("a built site served by site serve takes comments, on a phone too", { timeo
     assert.equal(readComments(file).comments[id].page, "/shop/architecture/");
     assert.equal(fs.readFileSync(path.join(root, ".in-ctrl/.gitignore"), "utf8"), "*\n");
 
-    // 5. A reply from a shell reaches the open page without a reload, and the API.
+    // Chromium queues the seventh navigation if six tabs each hold
+    // an HTTP/1.1 event stream. Keep them all open until the last one loads.
+    const tabs = [];
+    for (let i = 1; i <= 6; i++) {
+      const tab = await phone.newPage();
+      await tab.goto(page.url() + "?tab=" + i, { timeout: 5000 });
+      await tab.waitForSelector("body.ic-comments-on", { timeout: 5000 });
+      tabs.push(tab);
+    }
+    await page.close();
+
+    // 5. A reply still reaches the other tabs after the first one closes.
     const answer = cli(root, ["comments", "reply", id.slice(0, 8), "Seen it", "--as", "claude"]);
     const [answered] = await once(answer.child, "exit");
     assert.equal(answered, 0, answer.output());
-    await page.locator(".ic-comment.ic-from-author").waitFor({ state: "visible", timeout: 10000 });
+    await Promise.all(tabs.map((tab) => tab.locator(".ic-comment.ic-from-author").waitFor({ timeout: 10000 })));
     const after = await (await fetch(api)).json();
     assert.ok(Object.values(after.comments).some((c) => c.author === "claude" && c.text === "Seen it" && c.thread === id));
 

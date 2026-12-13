@@ -285,3 +285,5 @@ Readers comment on any paragraph, list item, table row, heading or diagram box: 
 Comments live in one JSON file in the project (`comments`, default `.in-ctrl/comments.json`; a folder in-ctrl makes for it gets a `.gitignore`). `site dev` and `site serve` both answer the comments API (`{base}_in-ctrl/comments`), so a built site served with `site serve --root PROJECT` takes comments from every device that can reach it; `--comments FILE` picks another file, `--no-comments` turns it off. Built pages ask for the API and show no comment UI where there is none, so the same build works on any static host.
 
 Agents read the open threads with `in-ctrl comments` (`--all` adds resolved ones) and answer with `in-ctrl comments reply ID TEXT [--as NAME]`; open pages show the reply without a reload.
+
+Tabs on the same site share a live connection for comment updates so they leave HTTP connections free for navigation. If the browser blocks shared workers, visible tabs periodically check for updates. Rebuild an existing static preview and reload its tabs to pick up changes to this client.

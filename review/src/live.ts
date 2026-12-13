@@ -5,6 +5,7 @@
 //     pages keep what they have and show a "Reload" bar; links then load
 //     whole pages, so old and new never mix. Nothing reloads on its own.
 
+import { watchEvents } from "../../src/events";
 import { escapeHtml, inlineMarkdown } from "./diff";
 import { store } from "./store";
 import { refresh } from "./sync";
@@ -21,11 +22,10 @@ export interface InboxRequest {
 export function installLive() {
   void check();
   // The server says when something changed; polling is only a fallback.
-  const events = new EventSource("/_in-ctrl/events");
-  events.onmessage = () => {
+  watchEvents("/_in-ctrl/events", () => {
     void check();
     void refresh();
-  };
+  });
   window.addEventListener("focus", () => void check());
   setInterval(() => {
     if (document.visibilityState === "visible") void check();
